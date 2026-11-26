@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Angaben prüfen – Gründungs-Navigator</title>
+  <script src="theme.js?v=2026-11-17b"></script>
+  <link rel="stylesheet" href="style.css?v=choices-bottom-1">
+</head>
+<body data-seite="pruefen">
+  <a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
+
+  <header class="site-header">
+    <div class="inner">
+      <p class="site-title">Gründungs-Navigator</p>
+      <p class="step-indicator">Schritt 2 von 3</p>
+    </div>
+  </header>
+
+  <main id="inhalt">
+    <h1>Bitte prüfen Sie Ihre Angaben</h1>
+    <p class="lead">Hier sehen Sie alle Angaben aus dem Gespräch. Prüfen Sie, ob alles stimmt, und ergänzen Sie, was fehlt. Erst danach prüfen wir Ihre Situation.</p>
+    <p class="muted">Sie haben kein Gespräch geführt? Dann füllen Sie einfach alle Fragen hier aus.</p>
+
+    <div class="notice notice--ai">
+      <p>Die Angaben unter „Das haben wir verstanden“ hat eine KI aus dem Gespräch gelesen. Sie kann sich irren. Bitte korrigieren Sie falsche Angaben.</p>
+    </div>
+
+    <div class="error-summary" id="fehler-liste" tabindex="-1" role="alert" hidden>
+      <h2>Bitte beantworten Sie noch diese Fragen</h2>
+      <ul></ul>
+    </div>
+
+    <form id="pruef-form" action="#" method="post" novalidate>
+
+      <section class="block block--understood" aria-labelledby="h-understood">
+        <h2 id="h-understood">Das haben wir verstanden</h2>
+        <p class="muted">Bereits ausgefüllt. Sie können jede Angabe ändern.</p>
+        <div id="felder-verstanden"></div>
+      </section>
+
+      <section class="block block--missing" aria-labelledby="h-missing">
+        <h2 id="h-missing">Das fehlt noch</h2>
+        <p class="muted">Wenn Sie etwas nicht wissen, wählen Sie „Weiß ich nicht“.</p>
+        <div id="felder-fehlt">
+<fieldset class="field" id="feld-v1" data-feld="v1" aria-describedby="v1-hint">
+          <legend>Welche Leistung bekommen Sie zurzeit?</legend>
+          <span class="hint" id="v1-hint">Wenn Sie Arbeitslosengeld und zusätzlich Bürgergeld bekommen, wählen Sie Arbeitslosengeld.</span>
+          <div class="choices">
+            <div class="choice"><input type="radio" id="v1-alg1" name="v1" value="alg1"><label for="v1-alg1">Arbeitslosengeld (ALG I)</label></div>
+            <div class="choice"><input type="radio" id="v1-grundsicherung" name="v1" value="grundsicherung"><label for="v1-grundsicherung">Bürgergeld / Grundsicherung</label></div>
+            <div class="choice"><input type="radio" id="v1-keine" name="v1" value="keine"><label for="v1-keine">Keine Leistung</label></div>
+            <div class="choice"><input type="radio" id="v1-unbekannt" name="v1" value="unbekannt"><label for="v1-unbekannt">Weiß ich nicht</label></div>
+          </div>
+        </fieldset>
+
+<div class="field" id="feld-v2" data-feld="v2">
+          <label for="v2">Wie viele Tage Arbeitslosengeld haben Sie heute noch?</label>
+          <span class="hint" id="v2-hint">Steht in Ihrem Bewilligungsbescheid der Agentur für Arbeit.</span>
+          <input type="number" id="v2" name="v2" min="0" max="720" inputmode="numeric" aria-describedby="v2-hint">
+          <div class="choice"><input type="checkbox" id="v2-unbekannt" name="v2_unbekannt" value="1"><label for="v2-unbekannt">Weiß ich nicht</label></div>
+        </div>
+
+<div class="field" id="feld-v12" data-feld="v12">
+          <label for="v12">Wann möchten Sie gründen?</label>
+          <span class="hint" id="v12-hint">Der Tag, an dem Ihre Selbständigkeit beginnen soll.</span>
+          <input type="date" id="v12" name="v12" aria-describedby="v12-hint">
+          <div class="choice"><input type="checkbox" id="v12-unbekannt" name="v12_unbekannt" value="1"><label for="v12-unbekannt">Weiß ich nicht</label></div>
+        </div>
+
+<fieldset class="field" id="feld-v11" data-feld="v11">
+          <legend>Welche Art von Tätigkeit planen Sie?</legend>
+          <div class="choices">
+            <div class="choice"><input type="radio" id="v11-handwerk" name="v11" value="handwerk"><label for="v11-handwerk">Handwerk</label></div>
+            <div class="choice"><input type="radio" id="v11-freiberuf" name="v11" value="freiberuf"><label for="v11-freiberuf">Freier Beruf (z. B. Ingenieurin, Übersetzer, Journalistin)</label></div>
+            <div class="choice"><input type="radio" id="v11-gewerbe" name="v11" value="gewerbe"><label for="v11-gewerbe">Anderes Gewerbe (z. B. Handel)</label></div>
+            <div class="choice"><input type="radio" id="v11-unbekannt" name="v11" value="unbekannt"><label for="v11-unbekannt">Weiß ich nicht</label></div>
+          </div>
+        </fieldset>
+
+<fieldset class="field" id="feld-v3" data-feld="v3" aria-describedby="v3-hint">
+          <legend>Haben Sie zurzeit eine Sperrzeit, oder ruht Ihr Arbeitslosengeld?</legend>
+          <span class="hint" id="v3-hint">Zum Beispiel nach einer eigenen Kündigung. Steht in Ihrem Bescheid.</span>
+          <div class="choices">
+            <div class="choice"><input type="radio" id="v3-ja" name="v3" value="ja"><label for="v3-ja">Ja</label></div>
+            <div class="choice"><input type="radio" id="v3-nein" name="v3" value="nein"><label for="v3-nein">Nein</label></div>
+            <div class="choice"><input type="radio" id="v3-unbekannt" name="v3" value="unbekannt"><label for="v3-unbekannt">Weiß ich nicht</label></div>
+          </div>
+        </fieldset>
+
+<fieldset class="field" id="feld-v4" data-feld="v4" aria-describedby="v4-hint">
+          <legend>Haben Sie Ihre Selbständigkeit schon begonnen?</legend>
+          <span class="hint" id="v4-hint">Zum Beispiel Gewerbe angemeldet oder erste Rechnung geschrieben.</span>
+          <div class="choices">
+            <div class="choice"><input type="radio" id="v4-ja" name="v4" value="ja"><label for="v4-ja">Ja</label></div>
+            <div class="choice"><input type="radio" id="v4-nein" name="v4" value="nein"><label for="v4-nein">Nein</label></div>
+            <div class="choice"><input type="radio" id="v4-unbekannt" name="v4" value="unbekannt"><label for="v4-unbekannt">Weiß ich nicht</label></div>
+          </div>
+        </fieldset>
+
+<fieldset class="field" id="feld-v5" data-feld="v5">
+          <legend>Werden Sie mindestens 15 Stunden pro Woche selbständig arbeiten?</legend>
+          <div class="choices">
+            <div class="choice"><input type="radio" id="v5-ja" name="v5" value="ja"><label for="v5-ja">Ja</label></div>
+            <div class="choice"><input type="radio" id="v5-nein" name="v5" value="nein"><label for="v5-nein">Nein</label></div>
+            <div class="choice"><input type="radio" id="v5-unbekannt" name="v5" value="unbekannt"><label for="v5-unbekannt">Weiß ich nicht</label></div>
+          </div>
+        </fieldset>
+
+<fieldset class="field" id="feld-v6" data-feld="v6" aria-describedby="v6-hint">
+          <legend>Haben Sie neben der Selbständigkeit noch einen anderen Job, in dem Sie mindestens genauso viele Stunden arbeiten?</legend>
+          <span class="hint" id="v6-hint">Zum Beispiel ein Minijob oder eine Teilzeitstelle.</span>
+          <div class="choices">
+            <div class="choice"><input type="radio" id="v6-ja" name="v6" value="ja"><label for="v6-ja">Ja</label></div>
+            <div class="choice"><input type="radio" id="v6-nein" name="v6" value="nein"><label for="v6-nein">Nein</label></div>
+            <div class="choice"><input type="radio" id="v6-unbekannt" name="v6" value="unbekannt"><label for="v6-unbekannt">Weiß ich nicht</label></div>
+          </div>
+        </fieldset>
+
+<fieldset class="field" id="feld-v8" data-feld="v8" aria-describedby="v8-hint">
+          <legend>Haben Sie schon eine Stellungnahme zur Tragfähigkeit Ihrer Gründung?</legend>
+          <span class="hint" id="v8-hint">Eine Bescheinigung z. B. der IHK, Handwerkskammer oder eines Steuerberaters.</span>
+          <div class="choices">
+            <div class="choice"><input type="radio" id="v8-ja" name="v8" value="ja"><label for="v8-ja">Ja</label></div>
+            <div class="choice"><input type="radio" id="v8-nein" name="v8" value="nein"><label for="v8-nein">Nein</label></div>
+            <div class="choice"><input type="radio" id="v8-unbekannt" name="v8" value="unbekannt"><label for="v8-unbekannt">Weiß ich nicht</label></div>
+          </div>
+        </fieldset>
+
+<fieldset class="field" id="feld-v9" data-feld="v9" aria-describedby="v9-hint">
+          <legend>Sind Sie Rehabilitandin oder Rehabilitand im Sinne von § 19 SGB III?</legend>
+          <span class="hint" id="v9-hint">Diese Frage beantworten nur Sie selbst. Die KI füllt sie nie aus.</span>
+          <div class="choices">
+            <div class="choice"><input type="radio" id="v9-ja" name="v9" value="ja"><label for="v9-ja">Ja</label></div>
+            <div class="choice"><input type="radio" id="v9-nein" name="v9" value="nein"><label for="v9-nein">Nein</label></div>
+            <div class="choice"><input type="radio" id="v9-unbekannt" name="v9" value="unbekannt"><label for="v9-unbekannt">Weiß ich nicht</label></div>
+          </div>
+        </fieldset>
+        </div>
+
+        <div class="not-asked">
+          <details class="rare">
+            <summary>Im Gespräch nicht gefragt (für Ihr Ergebnis nicht nötig)</summary>
+            <p class="muted">Diese Fragen hat das Gespräch bewusst übersprungen. Sie können sie trotzdem beantworten.</p>
+            <div id="felder-nicht-gefragt"></div>
+          </details>
+        </div>
+
+        <details class="rare">
+          <summary>Seltene Fälle (nur ausfüllen, wenn Sie es wissen)</summary>
+          <p class="muted">Wenn Sie hier nichts angeben, bekommen Sie im Ergebnis einen Hinweis, das mit der Agentur zu klären.</p>
+<fieldset class="field" id="feld-v7" data-feld="v7" data-selten>
+          <legend>Haben Sie in den letzten 24 Monaten schon eine Gründungsförderung der Agentur für Arbeit bekommen?</legend>
+          <div class="choices">
+            <div class="choice"><input type="radio" id="v7-ja" name="v7" value="ja"><label for="v7-ja">Ja</label></div>
+            <div class="choice"><input type="radio" id="v7-nein" name="v7" value="nein"><label for="v7-nein">Nein</label></div>
+            <div class="choice"><input type="radio" id="v7-unbekannt" name="v7" value="unbekannt"><label for="v7-unbekannt">Weiß ich nicht</label></div>
+          </div>
+        </fieldset>
+<fieldset class="field" id="feld-v10" data-feld="v10" data-selten aria-describedby="v10-hint">
+          <legend>Wurde Ihr Arbeitslosengeld nach einer verkürzten Anwartschaftszeit bewilligt?</legend>
+          <span class="hint" id="v10-hint">Betrifft vor allem kurz befristet Beschäftigte. Wenn Sie es nicht wissen, wählen Sie „Weiß ich nicht“.</span>
+          <div class="choices">
+            <div class="choice"><input type="radio" id="v10-ja" name="v10" value="ja"><label for="v10-ja">Ja</label></div>
+            <div class="choice"><input type="radio" id="v10-nein" name="v10" value="nein"><label for="v10-nein">Nein</label></div>
+            <div class="choice"><input type="radio" id="v10-unbekannt" name="v10" value="unbekannt"><label for="v10-unbekannt">Weiß ich nicht</label></div>
+          </div>
+        </fieldset>
+        </details>
+      </section>
+
+      <p id="pruef-meldung" class="error-message" role="status"></p>
+      <div class="actions">
+        <button type="submit" class="button">Angaben bestätigen</button>
+        <a href="1-start.html" class="button button--secondary">Zurück zum Gespräch</a>
+      </div>
+    </form>
+  </main>
+
+  <footer class="site-footer">
+    <div class="inner">
+      <p>Studienprojekt (MSIT AI Capstone). Orientierung, keine Rechtsauskunft. Prototyp: Das Gespräch nutzt einen Cloud-KI-Dienst und n8n protokolliert die Läufe. Bitte nur Testdaten verwenden.</p>
+    </div>
+  </footer>
+  <script src="app.js?v=choices-bottom-1"></script>
+</body>
+</html>

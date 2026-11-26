@@ -1,0 +1,167 @@
+{
+  "name": "GN · Fehler",
+  "description": "Error Workflow für unbehandelte Produktionsfehler der GN-Workflows (ADR-010). Übernimmt nur Workflowname, Execution-ID, letzten Node und Fehlerklasse als workflow_error und gibt sie an GN · Betriebsereignis. Nie Fehlermeldung, Stacktrace oder Payload.",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Fehler\nError Trigger. Weitergegeben werden nur `workflow.name`, `execution.id`, `lastNodeExecuted` und `error.name`; nie `error.message`, `stack` oder Daten.",
+        "height": 190,
+        "width": 700
+      },
+      "id": "81cc128a-c8e4-48f9-9b57-0e4189f95fc1",
+      "name": "Notiz Fehler",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -256
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "79eeb697-5dbc-4b48-b617-1120bb2fe4bc",
+      "name": "Fehler annehmen",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "GN · Betriebsereignis"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ereignis": "workflow_error",
+            "workflow": "={{ $json.workflow?.name || $json.workflow?.id || 'unbekannt' }}",
+            "execution_id": "={{ $json.execution?.id || 'unbekannt' }}",
+            "zeitpunkt": "={{ $now.toISO() }}",
+            "node": "={{ $json.execution?.lastNodeExecuted || 'unbekannt' }}",
+            "fehlerklasse": "={{ $json.execution?.error?.name || 'unbekannt' }}",
+            "alarm": true
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ereignis",
+              "displayName": "ereignis",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "zeitpunkt",
+              "displayName": "zeitpunkt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "node",
+              "displayName": "node",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "fehlerklasse",
+              "displayName": "fehlerklasse",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "alarm",
+              "displayName": "alarm",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "75ff4db3-8bf4-44b8-a681-845d2a39ffbc",
+      "name": "Ereignis melden",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        320,
+        48
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Fehler annehmen": {
+      "main": [
+        [
+          {
+            "node": "Ereignis melden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveExecutionProgress": false,
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none",
+    "timezone": "Europe/Berlin",
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  }
+}

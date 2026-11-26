@@ -1,0 +1,307 @@
+{
+  "name": "GN · Betriebsereignis",
+  "description": "Einziger Weg für bereinigte technische Ereignisse der GN-Workflows (ADR-010). Fester Eingang nur aus der Whitelist ereignis, workflow, execution_id, zeitpunkt, node, fehlerklasse, alarm. Nur alarm = true meldet nach Mattermost Home; schlägt die Meldung fehl, geht eine bereinigte Mail (ohne Fehlertext des Servers) an den Betreiber. Ruft keinen Workflow auf.",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Eingang\nNur die sieben Whitelist-Felder; alles andere verwirft der Trigger. Keine Nutzer-, Modell- oder Fehlertexte.",
+        "height": 190,
+        "width": 460
+      },
+      "id": "0c4dc6d2-a2b6-4d2a-b08d-0919dcb4ba30",
+      "name": "Notiz Eingang",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -256
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Alarm\nNur `alarm` = true (Boolean). `guard_blocked` bleibt ohne Meldung, nur als Ausführung gespeichert.",
+        "height": 190,
+        "width": 460
+      },
+      "id": "bdb0579e-1bbf-4599-8ab4-6c9c8eada133",
+      "name": "Notiz Alarm",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -256
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Mattermost\nKanal Home über `Mattermost account`. Nachricht: Workflow, Klasse, Node, Zeitpunkt, Execution-ID. Fehler beim Senden gehen über den Fehlerausgang an den Fallback (rechts); kein erneuter Mattermost-Aufruf.",
+        "height": 190,
+        "width": 384
+      },
+      "id": "7afa5255-9b49-4a15-b63b-2ad8074bca7e",
+      "name": "Notiz Mattermost",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        880,
+        -256
+      ]
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "ereignis"
+            },
+            {
+              "name": "workflow"
+            },
+            {
+              "name": "execution_id"
+            },
+            {
+              "name": "zeitpunkt"
+            },
+            {
+              "name": "node"
+            },
+            {
+              "name": "fehlerklasse"
+            },
+            {
+              "name": "alarm",
+              "type": "boolean"
+            }
+          ]
+        },
+        "inputSource": "workflowInputs"
+      },
+      "id": "f27e2997-e034-4e8e-969b-26288c68d1e4",
+      "name": "Ereignis annehmen",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fdbe5190-1492-4db6-96d1-6098a6825b51",
+              "leftValue": "={{ $json.alarm }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "20df5545-e115-4efb-a45e-7d90632a2970",
+      "name": "Alarm?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        48
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://<mattermost-adresse>/api/v4/posts",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "mattermostApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { channel_id: '<channel-id>', message: 'GN-Betriebsfehler · Workflow: ' + $json.workflow + ' · Klasse: ' + $json.fehlerklasse + ' · Node: ' + $json.node + ' · Zeitpunkt: ' + $json.zeitpunkt + ' · Execution: ' + $json.execution_id } }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "11466eca-072f-42d9-a6aa-e93fab5c2ec9",
+      "name": "Mattermost melden",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        32
+      ],
+      "credentials": {
+        "mattermostApi": {
+          "name": "Mattermost account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f6d1ef5f-3591-497b-b683-a7cd30096d66",
+              "name": "zustellung",
+              "value": "Mattermost-Alarm konnte nicht zugestellt werden",
+              "type": "string"
+            },
+            {
+              "id": "91ed22cb-f1c8-4dcc-a3f5-ec59307a32bc",
+              "name": "workflow",
+              "value": "={{ $('Ereignis annehmen').first().json.workflow }}",
+              "type": "string"
+            },
+            {
+              "id": "2d784a65-b2c7-4df6-83a3-df44141bc23c",
+              "name": "fehlerklasse",
+              "value": "={{ $('Ereignis annehmen').first().json.fehlerklasse }}",
+              "type": "string"
+            },
+            {
+              "id": "153a1339-6be8-4492-9cff-a173e2b7bda9",
+              "name": "node",
+              "value": "={{ $('Ereignis annehmen').first().json.node }}",
+              "type": "string"
+            },
+            {
+              "id": "67d4b338-5f9d-4866-9451-160d29714555",
+              "name": "zeitpunkt",
+              "value": "={{ $('Ereignis annehmen').first().json.zeitpunkt }}",
+              "type": "string"
+            },
+            {
+              "id": "50e0bbc1-1add-4239-858d-802b210cc3a8",
+              "name": "execution_id",
+              "value": "={{ $('Ereignis annehmen').first().json.execution_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1168,
+        128
+      ],
+      "id": "2635b633-99eb-45a0-b8ac-3be47b1b816b",
+      "name": "Fallback bereinigen"
+    },
+    {
+      "parameters": {
+        "fromEmail": "betrieb@example.invalid",
+        "toEmail": "betrieb@example.invalid",
+        "subject": "Mattermost-Alarm konnte nicht zugestellt werden – Gründungs-Navigator",
+        "emailFormat": "text",
+        "text": "={{ $json.zustellung + '\\n\\nWorkflow: ' + $json.workflow + '\\nFehlerklasse: ' + $json.fehlerklasse + '\\nNode: ' + $json.node + '\\nZeitpunkt: ' + $json.zeitpunkt + '\\nExecution-ID: ' + $json.execution_id }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1344,
+        32
+      ],
+      "id": "a2936eba-029d-4fb9-94a0-7ca94fc9793b",
+      "name": "Send an Email",
+      "credentials": {
+        "smtp": {
+          "name": "SMTP account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "## Fallback\nFalls der Mattermost Server down ist:\nMattermost Ausfall Notification, Workflow, Klasse, Node, Zeitpunkt, Execution-ID -> per Mail an die konfigurierte E-Mail Adresse.",
+        "height": 190,
+        "width": 384
+      },
+      "id": "2291705d-78dc-46ae-8b35-fc4cc48698c7",
+      "name": "Notiz Mattermost1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        -256
+      ]
+    }
+  ],
+  "connections": {
+    "Ereignis annehmen": {
+      "main": [
+        [
+          {
+            "node": "Alarm?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alarm?": {
+      "main": [
+        [
+          {
+            "node": "Mattermost melden",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Mattermost melden": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Fallback bereinigen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fallback bereinigen": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveExecutionProgress": false,
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "timezone": "Europe/Berlin",
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  }
+}

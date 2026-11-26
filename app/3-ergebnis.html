@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ihr Ergebnis – Gründungs-Navigator</title>
+  <script src="theme.js?v=2026-11-17b"></script>
+  <link rel="stylesheet" href="style.css?v=weiter-1">
+</head>
+<body data-seite="ergebnis">
+  <a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
+
+  <header class="site-header">
+    <div class="inner">
+      <p class="site-title">Gründungs-Navigator</p>
+      <p class="step-indicator">Schritt 3 von 3</p>
+    </div>
+  </header>
+
+  <main id="inhalt">
+    <h1>Ihr Ergebnis</h1>
+    <div id="ergebnis">
+      <!-- Status, Warnungen, Fahrplan und Begründung kommen aus dem Regelwerk (GN · Auswertung), nicht aus der KI. -->
+      <div id="status"></div>
+
+      <h2>Zuständig für Sie</h2>
+      <p id="zustaendig"></p>
+
+      <section id="warnungen" aria-labelledby="h-warn">
+        <h2 id="h-warn">Warnungen</h2>
+      </section>
+
+      <section id="fahrplan" aria-labelledby="h-plan">
+        <h2 id="h-plan">Ihr Fahrplan</h2>
+        <ol class="roadmap"></ol>
+      </section>
+      <!-- Scenario only: phase 2 (business plan) is not built. Shown while the path via the Agentur is open. -->
+      <div id="weiter" class="weiter" hidden>
+        <p class="weiter__aktion">
+          <button type="button" class="button button--secondary" aria-disabled="true" aria-describedby="weiter-text">Weiter: Businessplan vorbereiten</button>
+          <span class="summary-flag summary-flag--leer">geplant</span>
+        </p>
+        <p class="muted" id="weiter-text">In einer nächsten Ausbaustufe führt der Navigator Sie durch den Businessplan.</p>
+      </div>
+
+      <section id="hinweise" aria-labelledby="h-hinw">
+        <h2 id="h-hinw">Hinweise</h2>
+        <ul></ul>
+      </section>
+
+      <h2>Warum dieses Ergebnis?</h2>
+      <ul id="begruendung"></ul>
+
+      <h2>Ihre Angaben</h2>
+      <table class="summary">
+        <caption class="muted" style="text-align:left; margin-bottom:.5rem;">So haben Sie Ihre Angaben bestätigt.</caption>
+        <tbody id="angaben"></tbody>
+      </table>
+    </div>
+
+    <div class="notice">
+      <p><strong>Wichtig:</strong> Das ist eine Orientierung, keine rechtsverbindliche Auskunft. Maßgeblich ist die Agentur für Arbeit.</p>
+    </div>
+
+    <div class="actions">
+      <a href="2-pruefen.html" class="button button--secondary">Angaben ändern</a>
+      <button type="button" class="button" id="drucken">Fahrplan drucken</button>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="inner">
+      <p>Studienprojekt (MSIT AI Capstone). Grundlage: § 93 SGB III. Stand: November 2026. Prototyp: Das Gespräch nutzt einen Cloud-KI-Dienst und n8n protokolliert die Läufe. Bitte nur Testdaten verwenden.</p>
+    </div>
+  </footer>
+  <script src="app.js?v=weiter-1"></script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+{
+  "name": "GN · Regelwerk",
+  "description": "Berechnet aus den Feldern V1–V12 und dem Stichtag Zuständigkeit, Status, Warnungen, Fahrplan und Begründungen. Festes Regelwerk ohne KI (05-regelwerk.md, ADR-001). Wird von GN · Auswertung als Sub-Workflow aufgerufen.",
+  "nodes": [
+    {
+      "id": "b662b26c-e318-4d73-9b95-170357414bfa",
+      "name": "Notiz Eingang",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -120
+      ],
+      "parameters": {
+        "content": "## Eingang\nWird von **GN · Auswertung** (und später GN · Interview) aufgerufen. Erwartet `stichtag` und `felder` (V1–V12, Werte laut 05-regelwerk.md).",
+        "width": 300,
+        "height": 260,
+        "color": 7
+      }
+    },
+    {
+      "id": "a7bcfc68-5e16-449e-b84d-62b679173fb2",
+      "name": "Notiz Regeln",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        260,
+        -120
+      ],
+      "parameters": {
+        "content": "## Regeln\nFestes Regelwerk ohne KI (ADR-001): Zuständigkeit R1–R3, Ausschluss R4/R6/R10, Unklar R7/R9/R14, Warnungen R5/R7/R8, Fahrplan R11/R13, sonst formal erfüllt R12. Ungültige Felder → `gueltig: false`.",
+        "width": 360,
+        "height": 260,
+        "color": 4
+      }
+    },
+    {
+      "id": "e1ee087a-1995-4d84-8381-9aa53b60c3c3",
+      "name": "Felder annehmen",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        40
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "c0a59294-ebcc-4ff8-a8a6-b8ad9f02dbd9",
+      "name": "Regeln anwenden",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        40
+      ],
+      "parameters": {
+        "jsCode": "// Zweck: Regelwerk Gründungszuschuss anwenden (05-regelwerk.md). Keine KI.\n// Eingabe: { stichtag: \"YYYY-MM-DD\" (leer = heute, Europe/Berlin), felder: { v1 … v12 } }\n// Ausgabe: { gueltig: true, ergebnis: { status, zustaendig, berechnet, warnungen, fahrplan, begruendung, hinweise } }\n//      oder { gueltig: false, fehler: \"lesbare Meldung\" }  -> Auswertung antwortet dann mit HTTP 400\n// Regeln: R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, R13, R14 + Statusreihenfolge (Abschnitt 4)\n\nconst eingabe = $input.first().json;\n\n// ---------- 1. Erlaubte Werte (Abschnitt 1) ----------\nconst JA_NEIN = ['ja', 'nein', 'unbekannt', 'nicht_gefragt'];\nconst WERTE = {\n  v1: ['alg1', 'grundsicherung', 'keine', 'unbekannt'],\n  v3: JA_NEIN, v4: JA_NEIN, v5: JA_NEIN, v6: JA_NEIN, v7: JA_NEIN,\n  v8: JA_NEIN, v9: JA_NEIN, v10: ['ja', 'nein', 'unbekannt'],\n  v11: ['handwerk', 'freiberuf', 'gewerbe', 'unbekannt', 'nicht_gefragt'],\n};\nconst NAMEN = {\n  v1: 'Leistung', v2: 'Restanspruch', v3: 'Sperrzeit', v4: 'Schon gegründet',\n  v5: 'Mindestens 15 Stunden', v6: 'Andere Tätigkeiten', v7: 'Frühere Gründungsförderung',\n  v8: 'Stellungnahme', v9: 'Rehabilitand/in', v10: 'Verkürzte Anwartschaft',\n  v11: 'Art der Tätigkeit', v12: 'Gründungstag',\n};\n\n// ---------- 2. Hilfen für Datum ----------\nconst TAG_MS = 86400000;\nfunction datum(text) {\n  if (typeof text !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(text)) return null;\n  const [j, m, t] = text.split('-').map(Number);\n  const d = new Date(Date.UTC(j, m - 1, t));\n  return d.getUTCMonth() === m - 1 && d.getUTCDate() === t ? d : null;\n}\nconst isoText = (d) => d.toISOString().slice(0, 10);\nconst deText = (d) => isoText(d).split('-').reverse().join('.');\nconst plusTage = (d, n) => new Date(d.getTime() + n * TAG_MS);\n\n// ---------- 3. Eingabe prüfen ----------\nconst fehler = [];\nconst stichtagText = eingabe.stichtag || $now.setZone('Europe/Berlin').toISODate();\nconst stichtag = datum(stichtagText);\nif (!stichtag) fehler.push('stichtag muss ein Datum im Format JJJJ-MM-TT sein.');\n\nconst f = (eingabe.felder && typeof eingabe.felder === 'object' && !Array.isArray(eingabe.felder)) ? eingabe.felder : null;\nif (!f) fehler.push('felder fehlt oder ist kein Objekt.');\nelse {\n  for (const id of Object.keys(NAMEN)) {\n    const w = f[id];\n    if (w === undefined || w === null || w === '') { fehler.push(`${id} (${NAMEN[id]}) fehlt.`); continue; }\n    if (id === 'v2') {\n      const ok = ['unbekannt', 'nicht_gefragt'].includes(w) || (Number.isInteger(w) && w >= 0);\n      if (!ok) fehler.push('v2 (Restanspruch) muss eine ganze Zahl ≥ 0, \"unbekannt\" oder \"nicht_gefragt\" sein.');\n    } else if (id === 'v12') {\n      if (!['unbekannt', 'nicht_gefragt'].includes(w) && !datum(w)) fehler.push('v12 (Gründungstag) muss ein Datum JJJJ-MM-TT, \"unbekannt\" oder \"nicht_gefragt\" sein.');\n    } else if (!WERTE[id].includes(w)) {\n      fehler.push(`${id} (${NAMEN[id]}): unbekannter Wert \"${w}\". Erlaubt: ${WERTE[id].join(', ')}.`);\n    }\n  }\n}\nif (fehler.length) return [{ json: { gueltig: false, fehler: 'Ungültige Eingabe: ' + fehler.join(' ') } }];\n\n// ---------- 4. Berechnete Werte (Abschnitt 2) ----------\nconst v2Zahl = Number.isInteger(f.v2) ? f.v2 : null;\nconst gruendung = datum(f.v12);\nconst berechnet = {};\nlet rest = null, spaetester = null;\nif (gruendung) berechnet.tage_bis_gruendung = Math.round((gruendung - stichtag) / TAG_MS);\nif (v2Zahl !== null && gruendung) { rest = v2Zahl - berechnet.tage_bis_gruendung; berechnet.restanspruch_am_gruendungstag = rest; }\nif (v2Zahl !== null && v2Zahl >= 150) { spaetester = plusTage(stichtag, v2Zahl - 150); berechnet.spaetester_gruendungstag = isoText(spaetester); }\n\nconst warnungen = [], fahrplan = [], begruendung = [], hinweise = [];\nconst ergebnis = (status, zustaendig) => [{ json: { gueltig: true, ergebnis: { status, zustaendig, berechnet, warnungen, fahrplan, begruendung, hinweise } } }];\n\n// ---------- 5. Zuständigkeit (R1, R2, R3) ----------\nif (f.v1 === 'grundsicherung') {\n  begruendung.push({ regel: 'R1', text: 'Sie bekommen Bürgergeld (Grundsicherung). Deshalb ist das Jobcenter zuständig, nicht die Agentur für Arbeit.' });\n  hinweise.push({ regel: 'R1', text: 'Fragen Sie beim Jobcenter nach dem Einstiegsgeld für Gründerinnen und Gründer (§ 16b SGB II).' });\n  return ergebnis('jobcenter', 'jobcenter');\n}\nif (f.v1 === 'keine' && f.v9 !== 'ja') {\n  begruendung.push({ regel: 'R2', text: 'Sie bekommen kein Arbeitslosengeld. Der Gründungszuschuss setzt Arbeitslosengeld (ALG I) voraus.' });\n  hinweise.push({ regel: 'R2', text: 'Andere Förderungen sind möglich, zum Beispiel von der KfW oder Ihrem Bundesland.' });\n  return ergebnis('ausgeschlossen', 'keine');\n}\nconst zustaendig = f.v1 === 'unbekannt' ? 'unklar' : 'agentur';\nif (f.v1 === 'alg1') begruendung.push({ regel: 'R3', text: 'Sie bekommen Arbeitslosengeld (ALG I). Deshalb ist die Agentur für Arbeit zuständig.' });\nif (f.v1 === 'keine') begruendung.push({ regel: 'R3', text: 'Sie sind Rehabilitand/in. Deshalb ist die Agentur für Arbeit zuständig, auch ohne Arbeitslosengeld.' });\n\n// ---------- 6. Ausschluss (R4, R6, R10) ----------\nconst ausschluss = [];\nconst r4 = f.v9 !== 'ja' && ((v2Zahl !== null && v2Zahl < 150) || (rest !== null && rest < 150));\nif (r4) {\n  ausschluss.push({ regel: 'R4', text: rest !== null && v2Zahl >= 150\n    ? `Am geplanten Gründungstag (${deText(gruendung)}) haben Sie voraussichtlich nur noch ${rest} Tage Arbeitslosengeld. Nötig sind mindestens 150.`\n    : `Sie haben voraussichtlich nur noch ${v2Zahl} Tage Arbeitslosengeld. Nötig sind am Gründungstag mindestens 150.` });\n  if (spaetester) hinweise.push({ regel: 'R4', text: `Eine frühere Gründung würde reichen: Gründen Sie voraussichtlich spätestens am ${deText(spaetester)}, dann haben Sie noch 150 Tage Anspruch. Vorher muss der Antrag gestellt sein.` });\n}\nif (f.v3 === 'ja') {\n  ausschluss.push({ regel: 'R6', text: 'Sie haben zurzeit eine Sperrzeit oder Ihr Anspruch ruht. Solange das so ist, gibt es keinen Gründungszuschuss.' });\n  hinweise.push({ regel: 'R6', text: 'Nach dem Ende der Sperrzeit erneut prüfen. Achten Sie dann auf Ihren Restanspruch: Am Gründungstag müssen noch mindestens 150 Tage übrig sein.' });\n}\nif (f.v10 === 'ja') {\n  ausschluss.push({ regel: 'R10', text: 'Ihr Arbeitslosengeld wurde nach einer verkürzten Anwartschaftszeit bewilligt. Dann gibt es keinen Gründungszuschuss.' });\n}\nif (ausschluss.length) {\n  begruendung.push(...ausschluss);\n  return ergebnis('ausgeschlossen', zustaendig);\n}\n\n// ---------- 7. Unklar (R7, R9, R14) ----------\nconst unklar = [];\nconst klaeren = []; // Punkte \"mit Agentur klären\" für Fahrplanschritt 1\nif (f.v4 === 'ja') {\n  unklar.push({ regel: 'R7', text: 'Sie haben schon mit der Selbständigkeit begonnen. Der Antrag muss aber vor dem Beginn gestellt sein.' });\n  warnungen.push({ regel: 'R7', titel: 'Achtung: Sie haben schon gegründet.', text: 'Der Antrag auf Gründungszuschuss muss vor Beginn der Selbständigkeit gestellt sein. Wenden Sie sich sofort an Ihre Agentur für Arbeit.', kritisch: true });\n}\nif (f.v7 === 'ja') {\n  unklar.push({ regel: 'R9', text: 'Ihre letzte Gründungsförderung endete vor weniger als 24 Monaten. Dann gibt es grundsätzlich keinen Zuschuss, Ausnahmen sind bei besonderen persönlichen Gründen möglich.' });\n  klaeren.push('ob bei Ihrer früheren Gründungsförderung besondere persönliche Gründe eine Ausnahme erlauben');\n}\nconst R14_ORT = {\n  v1: ['welche Leistung Sie bekommen', 'Das steht in Ihrem Bescheid.'],\n  v2: ['wie viele Tage Arbeitslosengeld Sie noch haben', 'Der Restanspruch steht in Ihrem Bewilligungsbescheid.'],\n  v3: ['ob eine Sperrzeit läuft oder Ihr Anspruch ruht', 'Das steht in Ihrem Bescheid oder Sie fragen bei der Agentur nach.'],\n  v4: ['ob Ihre Tätigkeit schon als begonnen gilt', 'Maßgeblich ist zum Beispiel die Gewerbeanmeldung oder der erste Auftrag.'],\n  v12: ['wann Sie gründen', 'Legen Sie Ihren Gründungstag gemeinsam mit der Agentur fest.'],\n};\nconst r14 = ['v1', 'v2', 'v3', 'v4'].filter((id) => f[id] === 'unbekannt');\nif (f.v12 === 'unbekannt' && f.v4 === 'nein') r14.push('v12');\nfor (const id of r14) {\n  let text = `Unklar ist noch, ${R14_ORT[id][0]}. ${R14_ORT[id][1]}`;\n  if (id === 'v12' && spaetester) text += ` Gründen Sie voraussichtlich spätestens am ${deText(spaetester)}.`;\n  unklar.push({ regel: 'R14', text });\n  hinweise.push({ regel: 'R14', text: R14_ORT[id][1] });\n  klaeren.push(R14_ORT[id][0]);\n}\n\n// ---------- 8. Warnungen (R5, R8) – Pfad Agentur offen ----------\nif (rest !== null && rest >= 150 && rest <= 233) {\n  warnungen.push({ regel: 'R5', titel: 'Achtung: Ihr Restanspruch wird knapp.', kritisch: false,\n    text: `Am geplanten Gründungstag (${deText(gruendung)}) haben Sie voraussichtlich noch ${rest} Tage Arbeitslosengeld. Nötig sind mindestens 150. Gründen Sie spätestens am ${deText(spaetester)} – verschiebt sich Ihr Start weiter, fällt der Zuschuss weg. Vereinbaren Sie jetzt einen Termin.` });\n}\nif (['nein', 'unbekannt'].includes(f.v5) || ['ja', 'unbekannt'].includes(f.v6)) {\n  warnungen.push({ regel: 'R8', titel: 'Achtung: Gilt Ihre Gründung als Hauptberuf?', kritisch: false,\n    text: 'Der Zuschuss setzt eine hauptberufliche Selbständigkeit voraus (Richtwert: mindestens 15 Stunden pro Woche, andere Tätigkeiten zusammen weniger Stunden). Klären Sie das mit Ihrer Agentur für Arbeit.' });\n}\n\n// ---------- 9. Fahrplan (Abschnitt 6, R11, R13) ----------\nif (f.v7 === 'unbekannt') klaeren.push('ob Sie in den letzten 24 Monaten schon eine Gründungsförderung der Agentur hatten');\nif (f.v10 === 'unbekannt') klaeren.push('ob Ihr Arbeitslosengeld nach einer verkürzten Anwartschaftszeit bewilligt wurde – dann gäbe es keinen Zuschuss');\nif (f.v9 === 'unbekannt') hinweise.push({ regel: 'R4', text: 'Für Rehabilitandinnen und Rehabilitanden (§ 19 SGB III) gibt es Ausnahmen. Fragen Sie bei der Agentur nach, ob das für Sie gilt.' });\n\nlet schritt = 0;\nconst plan = (titel, text) => fahrplan.push({ schritt: ++schritt, titel, text });\nplan('Termin bei Ihrer Agentur für Arbeit vereinbaren', 'Sprechen Sie mit Ihrer Vermittlerin oder Ihrem Vermittler über Ihren Gründungsplan.' + (klaeren.length ? ' Klären Sie dabei: ' + klaeren.join('; ') + '.' : ''));\nif (['nein', 'unbekannt', 'nicht_gefragt'].includes(f.v8)) {\n  const STELLE = {\n    handwerk: 'Für ein Handwerk ist meist die <strong>Handwerkskammer (HWK) an Ihrem Gründungsort</strong> zuständig.',\n    gewerbe: 'Für ein Gewerbe ist meist die <strong>IHK an Ihrem Gründungsort</strong> zuständig.',\n    freiberuf: 'Für einen freien Beruf: <strong>Steuerberater/in, Gründungsberatung oder Kammer bzw. Fachverband Ihres Berufs</strong>.',\n  };\n  const stelle = STELLE[f.v11] || 'Möglich sind Handwerkskammer (HWK), IHK, Steuerberater/in, Gründungsberatung oder die Kammer bzw. der Fachverband Ihres Berufs. Auch Kreditinstitute sind möglich.';\n  plan('Stellungnahme zur Tragfähigkeit einholen', stelle.replace(/<\\/?strong>/g, '') + ' Dafür brauchen Sie einen Businessplan.');\n}\nplan('Ihre Kenntnisse und Fähigkeiten belegen', 'Zum Beispiel mit Lebenslauf, Zeugnissen und Nachweisen über Erfahrung in Ihrem Bereich.' + (f.v11 === 'handwerk' ? ' Bei einem zulassungspflichtigen Handwerk brauchen Sie die Befähigung (z. B. Meisterbrief).' : ''));\nplan('Antrag auf Gründungszuschuss stellen', 'Bei Ihrer Agentur für Arbeit' + (f.v8 === 'ja' ? ', mit Ihrer Stellungnahme.' : ', mit der Stellungnahme.'));\nplan('Erst dann gründen', 'Gewerbe anmelden bzw. Tätigkeit beginnen – nicht vorher. Wer vor dem Antrag gründet, bekommt keinen Zuschuss.');\n\n// ---------- 10. Status (Abschnitt 4) ----------\nif (unklar.length) {\n  begruendung.push(...unklar);\n  return ergebnis('unklar', zustaendig);\n}\nif (f.v9 !== 'ja' && rest !== null) begruendung.push({ regel: 'R4', text: `Am Gründungstag haben Sie voraussichtlich noch ${rest} Tage Anspruch. Das sind mindestens 150.` });\nelse if (f.v9 === 'ja') begruendung.push({ regel: 'R4', text: 'Als Rehabilitand/in brauchen Sie keinen Restanspruch von 150 Tagen.' });\nbegruendung.push({ regel: 'R6', text: 'Es liegt keine Sperrzeit vor, und Sie haben noch nicht gegründet.' });\nbegruendung.push({ regel: 'R12', text: 'Damit sind die gesetzlichen Voraussetzungen formal erfüllt. Ob Sie den Zuschuss bekommen, entscheidet die Agentur für Arbeit nach eigenem Ermessen.' });\nreturn ergebnis('formal_erfuellt', zustaendig);\n"
+      }
+    }
+  ],
+  "connections": {
+    "Felder annehmen": {
+      "main": [
+        [
+          {
+            "node": "Regeln anwenden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "saveExecutionProgress": false,
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none",
+    "timezone": "Europe/Berlin"
+  }
+}

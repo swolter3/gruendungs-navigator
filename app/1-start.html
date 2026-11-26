@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <title>Gespräch – Gründungs-Navigator</title>
+  <script src="theme.js?v=composer-integration-1"></script>
+  <link rel="stylesheet" href="style.css?v=chat-bubbles-1">
+</head>
+<body data-seite="start">
+  <a class="skip-link" href="#eingabe">Zur Eingabe springen</a>
+
+  <header class="site-header" id="chat-header">
+    <div class="inner inner--wide">
+      <p class="site-title">Gründungs-Navigator</p>
+      <p class="step-indicator">Schritt 1 von 3: Gespräch</p>
+    </div>
+    <div class="progress" id="fortschritt" role="progressbar" aria-label="Fortschritt bis zur Zusammenfassung" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Angaben zu 0 % vollständig"><span class="progress__fill" id="fortschritt-fuellung"></span></div>
+  </header>
+
+  <main id="inhalt" class="main--wide">
+    <h1 class="visually-hidden">Gespräch zum Gründungszuschuss</h1>
+
+    <div class="chat-layout">
+
+      <div class="chat-col">
+        <section class="chat" aria-labelledby="h-chat">
+          <h2 id="h-chat" class="visually-hidden">Gesprächsverlauf</h2>
+
+          <!-- role="log" + aria-live: Screenreader lesen neue Nachrichten vor. Bot-Antworten werden komplett eingefügt (kein Streaming). -->
+          <div class="log-shell">
+          <!-- Am Ende des Gesprächs: der Button hängt direkt an der Zusammenfassung („Stimmt das so?“); app.js setzt ihn dort ein -->
+          <div class="chat-actions" id="chat-aktionen" hidden>
+            <button type="button" class="button" id="ja-ergebnis">Ja, Ergebnis anzeigen</button>
+          </div>
+          <ol class="chat-log" id="log" role="log" aria-live="polite" aria-relevant="additions" tabindex="0" aria-label="Gesprächsverlauf">
+            <li class="msg msg--bot" id="chat-hi" data-chat-only>
+              <div class="msg__bubble">
+                <span class="visually-hidden">Navigator: </span>
+                <p>Hallo! Ich bin der Gründungs-Navigator, ein KI-Assistent der IHK-Gründungsberatung.</p>
+              </div>
+            </li>
+            <li class="msg msg--bot" id="chat-intro">
+              <div class="msg__bubble">
+                <span class="visually-hidden">Navigator: </span>
+                <p>Was haben Sie mit Ihrer Selbstständigkeit vor? Erzählen Sie gern auch, wann Sie starten möchten und ob Sie gerade Arbeitslosengeld oder Bürgergeld bekommen. Dann kann ich gezielter nachfragen.</p>
+              </div>
+            </li>
+          </ol>
+            <button type="button" class="jump-latest" id="zum-ende" aria-label="Zum Ende des Gesprächs" title="Zum Ende des Gesprächs" aria-hidden="true" tabindex="-1" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14m-6-6 6 6 6-6"/></svg>
+            </button>
+          </div>
+
+          <form class="chat-input" id="form" action="#" method="post" novalidate data-modus="antwort">
+            <!-- Fragemodus (qa.js): wird über „Eigene Frage stellen“ unter der aktuellen Interview-Frage geöffnet; diese Zeile gibt es nur dort -->
+            <div class="frage-kopf" id="frage-kopf" hidden>
+              <span>Ihre Frage</span>
+              <button type="button" id="frage-zurueck">✕ Zurück zur Antwort</button>
+            </div>
+            <label for="eingabe" id="label" class="visually-hidden">Ihre Antwort</label>
+            <span class="visually-hidden" id="eingabe-hint">Auch „weiß ich nicht“ ist eine gültige Antwort. Höchstens 1000 Zeichen. Enter sendet, Strg+Enter macht einen Zeilenumbruch.</span>
+            <section class="composer-status" aria-label="Angaben und Gesprächsfortschritt">
+              <button type="button" class="mirror-bar" id="mirror-bar" aria-haspopup="dialog" aria-expanded="false" aria-controls="chat-mirror">
+                <span class="mirror-bar__count is-empty" id="bar-count">Hier erscheinen Ihre Angaben</span>
+                <svg class="composer-status-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+                <span class="composer-status-detail" id="bar-status" hidden></span>
+                <span class="visually-hidden">Angaben ansehen</span>
+              </button>
+
+            </section>
+            <div id="answer-options"></div>
+            <div class="kapsel">
+              <textarea id="eingabe" name="nachricht" rows="1" maxlength="1000" placeholder="Ihre Antwort …" aria-describedby="eingabe-hint" required></textarea>
+              <button type="submit" class="senden" id="senden" aria-label="Senden">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 5v5a4 4 0 0 1-4 4H4m5-5-5 5 5 5"/></svg>
+              </button>
+            </div>
+            <!-- Reservierte Zeile unter der Eingabe: der Text wechselt, der Platz bleibt -->
+            <div class="chat-input__aux" id="aux"></div>
+          </form>
+          <details class="ai-note">
+            <summary>KI-Orientierung. Bitte nur Testdaten.</summary>
+            <p>Keine Rechtsauskunft: KI kann Fehler machen. Prüfen Sie das Ergebnis selbst. Bitte geben Sie keine echten Namen, Adressen oder Gesundheitsdaten ein. Ihre Eingaben gehen zur Auswertung an einen Cloud-KI-Dienst (OpenRouter/Google) und werden in n8n protokolliert.</p>
+          </details>
+          <p class="visually-hidden" id="ansage" role="status"></p>
+        </section>
+      </div>
+
+      <!-- Seitenbox: zeigt live, was das Interview erkannt hat. Erkannte Werte lassen sich mit dem Stift direkt korrigieren. -->
+      <dialog id="chat-mirror" aria-labelledby="h-mirror">
+        <aside class="mirror" id="mirror" aria-labelledby="h-mirror">
+          <div class="chat-mirror-heading">
+            <button type="button" class="mirror-close" autofocus aria-label="Angaben schließen">✕</button>
+            <h2 id="h-mirror">Das haben wir verstanden</h2>
+            <p class="mirror__progress" id="progress">Hier erscheinen Ihre Angaben</p>
+          </div>
+          <dl class="mirror__list" id="liste"></dl>
+          <h3 id="h-offen">Noch offen</h3>
+          <ul class="mirror__open" id="offen"></ul>
+          <p><a href="2-pruefen.html">Im Formular ändern</a></p>
+          <!-- Neu beginnen bewusst abseits der Eingabe und nur nach Rückfrage (Fehlklick löscht sonst alle Angaben) -->
+          <div class="neu-beginnen">
+            <button type="button" class="link-button" id="neu-starten" aria-expanded="false" aria-controls="neu-bestaetigen">Gespräch neu beginnen</button>
+            <div id="neu-bestaetigen" class="neu-bestaetigen" hidden>
+              <p>Alle bisherigen Angaben werden gelöscht.</p>
+              <button type="button" class="button" id="neu-ja">Ja, neu beginnen</button>
+              <button type="button" class="link-button" id="neu-nein">Abbrechen</button>
+            </div>
+          </div>
+        </aside>
+      </dialog>
+
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="inner inner--wide">
+      <p>Studienprojekt (MSIT AI Capstone). Grundlage: § 93 SGB III. Stand: November 2026. Nur synthetische Testdaten verwenden.</p>
+    </div>
+  </footer>
+  <script src="begriffe.js?v=2026-11-17b"></script>
+  <script src="qa.js?v=chat-errors-1"></script>
+  <script src="answers.js?v=choices-bottom-1"></script>
+  <script src="app.js?v=chat-errors-1"></script>
+  <script src="panel.js?v=composer-integration-1"></script>
+</body>
+</html>
